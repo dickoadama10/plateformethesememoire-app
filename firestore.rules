@@ -1,0 +1,497 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isSuperAdmin() {
+      return isVerifiedUser() && request.auth.token.email.lower() == 'cimentq@gmail.com';
+    }
+
+    function isAdmin() {
+      return isSuperAdmin() || (isVerifiedUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isAutoApproveEnabled() {
+      return exists(/databases/$(database)/documents/settings/platform)
+        && get(/databases/$(database)/documents/settings/platform).data.autoApproveDeposits == true;
+    }
+
+    // Validation Helpers
+    function isValidThesis(data) {
+      return data.keys().hasAll([
+          'id', 'title', 'type', 'authorName', 'authorId', 'supervisor',
+          'university', 'country', 'discipline', 'theme', 'generation',
+          'promotion', 'defenseYear', 'abstract', 'problemStatement',
+          'methodology', 'fullContentPreview', 'documentUrl', 'keywords',
+          'pagesCount', 'language', 'status', 'isFeatured', 'viewsCount',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'title', 'type', 'authorName', 'authorId', 'supervisor',
+          'university', 'country', 'discipline', 'theme', 'generation',
+          'promotion', 'defenseYear', 'abstract', 'problemStatement',
+          'methodology', 'fullContentPreview', 'documentUrl', 'keywords',
+          'pagesCount', 'language', 'status', 'requiredPlan', 'isFeatured',
+          'viewsCount', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.title is string && data.title.size() >= 5 && data.title.size() <= 260
+        && data.type is string && data.type in ['Thèse de Doctorat', 'Mémoire de Master', 'Mémoire de Licence', 'Rapport d\'Ingénieur']
+        && data.authorName is string && data.authorName.size() >= 2 && data.authorName.size() <= 140
+        && isValidId(data.authorId)
+        && data.supervisor is string && data.supervisor.size() <= 140
+        && data.university is string && data.university.size() >= 2 && data.university.size() <= 180
+        && data.country is string && data.country.size() >= 2 && data.country.size() <= 100
+        && data.discipline is string && data.discipline.size() >= 2 && data.discipline.size() <= 120
+        && data.theme is string && data.theme.size() >= 2 && data.theme.size() <= 140
+        && data.generation is string && data.generation in ['1990-1999', '2000-2009', '2010-2019', '2020-2026']
+        && data.promotion is string && data.promotion.size() <= 60
+        && data.defenseYear is int && data.defenseYear >= 1960 && data.defenseYear <= 2030
+        && data.abstract is string && data.abstract.size() >= 20 && data.abstract.size() <= 5000
+        && data.problemStatement is string && data.problemStatement.size() <= 2000
+        && data.methodology is string && data.methodology.size() <= 2000
+        && data.fullContentPreview is string && data.fullContentPreview.size() <= 15000
+        && data.documentUrl is string && data.documentUrl.size() <= 500
+        && data.keywords is list && data.keywords.size() <= 8 && (data.keywords.size() == 0 || (data.keywords[0] is string && data.keywords[0].size() <= 60))
+        && data.pagesCount is int && data.pagesCount >= 1 && data.pagesCount <= 2000
+        && data.language is string && data.language.size() >= 2 && data.language.size() <= 40
+        && data.status is string && data.status in ['pending', 'approved', 'rejected']
+        && (!('requiredPlan' in data) || (data.requiredPlan is string && data.requiredPlan in ['none', 'student_monthly', 'researcher_annual', 'institution']))
+        && data.isFeatured is bool
+        && data.viewsCount is int && data.viewsCount >= 0
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'email', 'displayName', 'phone', 'country', 'university',
+          'academicLevel', 'discipline', 'subscriptionStatus', 'subscriptionPlan',
+          'subscriptionExpiresAt', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'email', 'displayName', 'phone', 'country', 'university',
+          'academicLevel', 'discipline', 'subscriptionStatus', 'subscriptionPlan',
+          'subscriptionExpiresAt', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.uid) && data.uid == userId
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 180
+        && data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 140
+        && data.phone is string && data.phone.size() <= 40
+        && data.country is string && data.country.size() <= 100
+        && data.university is string && data.university.size() <= 180
+        && data.academicLevel is string && data.academicLevel in ['Licence', 'Master', 'Doctorat', 'Chercheur', 'Professionnel']
+        && data.discipline is string && data.discipline.size() <= 120
+        && data.subscriptionStatus is string && data.subscriptionStatus in ['free', 'pending', 'active', 'expired']
+        && data.subscriptionPlan is string && data.subscriptionPlan in ['none', 'student_monthly', 'researcher_annual', 'institution']
+        && data.subscriptionExpiresAt is string && data.subscriptionExpiresAt.size() <= 40
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPaymentRecord(data) {
+      return data.keys().hasAll([
+          'id', 'userId', 'userEmail', 'userName', 'planId', 'planLabel',
+          'amountXof', 'currency', 'method', 'phoneOrAccount', 'referenceCode',
+          'country', 'status', 'adminNote', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'userEmail', 'userName', 'planId', 'planLabel',
+          'amountXof', 'currency', 'method', 'phoneOrAccount', 'referenceCode',
+          'country', 'status', 'adminNote', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.userId)
+        && data.userEmail is string && data.userEmail.size() >= 3 && data.userEmail.size() <= 180
+        && data.userName is string && data.userName.size() >= 2 && data.userName.size() <= 140
+        && data.planId is string && data.planId in ['student_monthly', 'researcher_annual', 'institution']
+        && data.planLabel is string && data.planLabel.size() >= 2 && data.planLabel.size() <= 120
+        && data.amountXof is number && data.amountXof > 0 && data.amountXof <= 10000000
+        && data.currency is string && data.currency in ['XOF', 'XAF', 'EUR', 'USD']
+        && data.method is string && data.method in ['orange_money', 'mtn_momo', 'moov_money', 'wave', 'bank_transfer', 'bank_card']
+        && data.phoneOrAccount is string && data.phoneOrAccount.size() >= 4 && data.phoneOrAccount.size() <= 120
+        && data.referenceCode is string && data.referenceCode.size() >= 4 && data.referenceCode.size() <= 100
+        && data.country is string && data.country.size() >= 2 && data.country.size() <= 100
+        && data.status is string && data.status in ['pending', 'verified', 'rejected']
+        && data.adminNote is string && data.adminNote.size() <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPlatformSettings(data) {
+      return data.keys().hasAll([
+          'siteName', 'tagline', 'contactEmail', 'defaultCountry', 'defaultCurrency',
+          'activeThemeId', 'customPrimaryHex', 'customAccentHex', 'radiusMode',
+          'densityMode', 'requirePaymentForFullText', 'autoApproveDeposits',
+          'maintenanceMode', 'studentMonthlyPriceXof', 'researcherAnnualPriceXof',
+          'institutionAnnualPriceXof', 'enableOrangeMoney', 'enableMtnMomo',
+          'enableMoovMoney', 'enableWave', 'enableBankTransfer', 'enableBankCard',
+          'orangeMerchantNumber', 'mtnMerchantNumber', 'moovMerchantNumber',
+          'waveMerchantNumber', 'bankName', 'bankIban', 'announcementBanner',
+          'categories', 'updatedAt', 'updatedBy'
+        ])
+        && data.keys().hasOnly([
+          'siteName', 'tagline', 'contactEmail', 'defaultCountry', 'defaultCurrency',
+          'activeThemeId', 'customPrimaryHex', 'customAccentHex', 'radiusMode',
+          'densityMode', 'requirePaymentForFullText', 'autoApproveDeposits',
+          'maintenanceMode', 'studentMonthlyPriceXof', 'researcherAnnualPriceXof',
+          'institutionAnnualPriceXof', 'enableOrangeMoney', 'enableMtnMomo',
+          'enableMoovMoney', 'enableWave', 'enableBankTransfer', 'enableBankCard',
+          'orangeMerchantNumber', 'mtnMerchantNumber', 'moovMerchantNumber',
+          'waveMerchantNumber', 'bankName', 'bankIban', 'announcementBanner',
+          'categories', 'updatedAt', 'updatedBy'
+        ])
+        && data.siteName is string && data.siteName.size() >= 2 && data.siteName.size() <= 100
+        && data.tagline is string && data.tagline.size() <= 220
+        && data.contactEmail is string && data.contactEmail.size() <= 180
+        && data.defaultCountry is string && data.defaultCountry.size() <= 100
+        && data.defaultCurrency is string && data.defaultCurrency in ['XOF', 'EUR', 'USD']
+        && data.activeThemeId is string && data.activeThemeId.size() >= 2 && data.activeThemeId.size() <= 40
+        && data.customPrimaryHex is string && data.customPrimaryHex.matches('^#[0-9A-Fa-f]{6}$')
+        && data.customAccentHex is string && data.customAccentHex.matches('^#[0-9A-Fa-f]{6}$')
+        && data.radiusMode is string && data.radiusMode in ['sharp', 'editorial', 'soft']
+        && data.densityMode is string && data.densityMode in ['airy', 'balanced', 'compact']
+        && data.requirePaymentForFullText is bool
+        && data.autoApproveDeposits is bool
+        && data.maintenanceMode is bool
+        && data.studentMonthlyPriceXof is number && data.studentMonthlyPriceXof >= 0 && data.studentMonthlyPriceXof <= 10000000
+        && data.researcherAnnualPriceXof is number && data.researcherAnnualPriceXof >= 0 && data.researcherAnnualPriceXof <= 10000000
+        && data.institutionAnnualPriceXof is number && data.institutionAnnualPriceXof >= 0 && data.institutionAnnualPriceXof <= 10000000
+        && data.enableOrangeMoney is bool
+        && data.enableMtnMomo is bool
+        && data.enableMoovMoney is bool
+        && data.enableWave is bool
+        && data.enableBankTransfer is bool
+        && data.enableBankCard is bool
+        && data.orangeMerchantNumber is string && data.orangeMerchantNumber.size() <= 60
+        && data.mtnMerchantNumber is string && data.mtnMerchantNumber.size() <= 60
+        && data.moovMerchantNumber is string && data.moovMerchantNumber.size() <= 60
+        && data.waveMerchantNumber is string && data.waveMerchantNumber.size() <= 60
+        && data.bankName is string && data.bankName.size() <= 120
+        && data.bankIban is string && data.bankIban.size() <= 100
+        && data.announcementBanner is string && data.announcementBanner.size() <= 240
+        && data.categories is list && data.categories.size() >= 1 && data.categories.size() <= 30
+        && data.categories[0] is string && data.categories[0].size() >= 2 && data.categories[0].size() <= 80
+        && data.updatedAt is timestamp
+        && data.updatedBy is string && data.updatedBy.size() <= 180;
+    }
+
+    function isValidBookmark(data, bookmarkId) {
+      return data.keys().hasAll(['id', 'userId', 'thesisId', 'thesisTitle', 'createdAt'])
+        && data.keys().hasOnly(['id', 'userId', 'thesisId', 'thesisTitle', 'createdAt'])
+        && data.id is string && data.id.size() <= 260 && data.id == bookmarkId
+        && isValidId(data.userId)
+        && isValidId(data.thesisId)
+        && data.thesisTitle is string && data.thesisTitle.size() >= 2 && data.thesisTitle.size() <= 260
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAdminRole(data, adminId) {
+      return data.keys().hasAll(['uid', 'email', 'roleLabel', 'inviteId', 'addedBy', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'email', 'roleLabel', 'inviteId', 'addedBy', 'createdAt'])
+        && isValidId(data.uid) && data.uid == adminId
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 180
+        && data.roleLabel is string && data.roleLabel in ['Administrateur', 'Modérateur']
+        && isValidId(data.inviteId)
+        && data.addedBy is string && data.addedBy.size() >= 3 && data.addedBy.size() <= 180
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAdminInvite(data, inviteId) {
+      return data.keys().hasAll([
+          'id', 'email', 'invitedName', 'roleLabel', 'status',
+          'invitedBy', 'acceptedUid', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'email', 'invitedName', 'roleLabel', 'status',
+          'invitedBy', 'acceptedUid', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id) && data.id == inviteId
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 180
+        && data.invitedName is string && data.invitedName.size() <= 140
+        && data.roleLabel is string && data.roleLabel in ['Administrateur', 'Modérateur']
+        && data.status is string && data.status in ['pending', 'accepted', 'revoked']
+        && data.invitedBy is string && data.invitedBy.size() >= 3 && data.invitedBy.size() <= 180
+        && data.acceptedUid is string && data.acceptedUid.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Theses collection
+    match /theses/{thesisId} {
+      allow get: if isValidId(thesisId) && (
+        existing().status == 'approved' ||
+        isAdmin() ||
+        (isVerifiedUser() && existing().authorId == request.auth.uid)
+      );
+      allow list: if resource.data.status == 'approved' ||
+        isSuperAdmin() ||
+        (isVerifiedUser() && resource.data.authorId == request.auth.uid);
+
+      allow create: if isVerifiedUser()
+        && isValidId(thesisId)
+        && isValidThesis(incoming())
+        && incoming().id == thesisId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            incoming().authorId == request.auth.uid &&
+            incoming().isFeatured == false &&
+            incoming().viewsCount == 0 &&
+            (
+              incoming().status == 'pending' ||
+              (incoming().status == 'approved' && isAutoApproveEnabled())
+            )
+          )
+        );
+
+      allow update: if isVerifiedUser()
+        && isValidId(thesisId)
+        && isValidThesis(incoming())
+        && incoming().id == existing().id
+        && incoming().authorId == existing().authorId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            existing().status == 'pending' &&
+            existing().authorId == request.auth.uid &&
+            incoming().status == 'pending' &&
+            incoming().isFeatured == existing().isFeatured &&
+            incoming().viewsCount == existing().viewsCount &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'type', 'authorName', 'supervisor', 'university',
+              'country', 'discipline', 'theme', 'generation', 'promotion',
+              'defenseYear', 'abstract', 'problemStatement', 'methodology',
+              'fullContentPreview', 'documentUrl', 'keywords', 'pagesCount',
+              'language', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isAdmin() && isValidId(thesisId);
+    }
+
+    // Users collection (PII isolated to owner or admin)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isSuperAdmin() || (isVerifiedUser() && resource.data.uid == request.auth.uid);
+
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            isOwner(userId) &&
+            incoming().subscriptionStatus == 'free' &&
+            incoming().subscriptionPlan == 'none' &&
+            incoming().subscriptionExpiresAt == ''
+          )
+        );
+
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            isOwner(userId) &&
+            incoming().email == existing().email &&
+            (
+              (
+                incoming().diff(existing()).affectedKeys().hasOnly([
+                  'displayName', 'phone', 'country', 'university', 'academicLevel', 'discipline', 'updatedAt'
+                ])
+              ) ||
+              (
+                incoming().subscriptionStatus == 'pending' &&
+                incoming().subscriptionExpiresAt == existing().subscriptionExpiresAt &&
+                incoming().diff(existing()).affectedKeys().hasOnly([
+                  'subscriptionStatus', 'subscriptionPlan', 'updatedAt'
+                ])
+              )
+            )
+          )
+        );
+
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    // Payments collection
+    match /payments/{paymentId} {
+      allow get: if isValidId(paymentId) && (
+        isAdmin() ||
+        (isVerifiedUser() && existing().userId == request.auth.uid)
+      );
+      allow list: if isSuperAdmin() || (isVerifiedUser() && resource.data.userId == request.auth.uid);
+
+      allow create: if isVerifiedUser()
+        && isValidId(paymentId)
+        && isValidPaymentRecord(incoming())
+        && incoming().id == paymentId
+        && incoming().userId == request.auth.uid
+        && incoming().status == 'pending'
+        && incoming().adminNote == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isAdmin()
+        && isValidId(paymentId)
+        && isValidPaymentRecord(incoming())
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+
+      allow delete: if isAdmin() && isValidId(paymentId);
+    }
+
+    // Platform settings (publicly readable config without PII, admin-only write)
+    match /settings/{settingId} {
+      allow get: if settingId == 'platform';
+      allow list: if false;
+
+      allow create: if isAdmin()
+        && settingId == 'platform'
+        && isValidPlatformSettings(incoming())
+        && incoming().updatedAt == request.time;
+
+      allow update: if isAdmin()
+        && settingId == 'platform'
+        && isValidPlatformSettings(incoming())
+        && incoming().updatedAt == request.time;
+
+      allow delete: if false;
+    }
+
+    // Bookmarks collection
+    match /bookmarks/{bookmarkId} {
+      allow get: if bookmarkId.size() <= 260 && bookmarkId.matches('^[a-zA-Z0-9_\\-]+$') && isVerifiedUser() && existing().userId == request.auth.uid;
+      allow list: if isVerifiedUser() && resource.data.userId == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && bookmarkId.size() <= 260 && bookmarkId.matches('^[a-zA-Z0-9_\\-]+$')
+        && isValidBookmark(incoming(), bookmarkId)
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/theses/$(incoming().thesisId));
+
+      allow update: if false;
+
+      allow delete: if isVerifiedUser()
+        && bookmarkId.size() <= 260 && bookmarkId.matches('^[a-zA-Z0-9_\\-]+$')
+        && existing().userId == request.auth.uid;
+    }
+
+    // Admins collection (managed strictly by Super Admin or atomic invite acceptance)
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && (isOwner(adminId) || isSuperAdmin());
+      allow list: if isSuperAdmin();
+
+      allow create: if isVerifiedUser()
+        && isValidId(adminId)
+        && isValidAdminRole(incoming(), adminId)
+        && incoming().createdAt == request.time
+        && (
+          isSuperAdmin() ||
+          (
+            adminId == request.auth.uid &&
+            incoming().uid == request.auth.uid &&
+            incoming().email.lower() == request.auth.token.email.lower() &&
+            exists(/databases/$(database)/documents/adminInvites/$(incoming().inviteId)) &&
+            get(/databases/$(database)/documents/adminInvites/$(incoming().inviteId)).data.email.lower() == request.auth.token.email.lower() &&
+            get(/databases/$(database)/documents/adminInvites/$(incoming().inviteId)).data.status == 'pending' &&
+            incoming().roleLabel == get(/databases/$(database)/documents/adminInvites/$(incoming().inviteId)).data.roleLabel &&
+            getAfter(/databases/$(database)/documents/adminInvites/$(incoming().inviteId)).data.status == 'accepted' &&
+            getAfter(/databases/$(database)/documents/adminInvites/$(incoming().inviteId)).data.acceptedUid == request.auth.uid
+          )
+        );
+
+      allow update: if isSuperAdmin()
+        && isValidId(adminId)
+        && isValidAdminRole(incoming(), adminId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt;
+
+      allow delete: if isSuperAdmin() && isValidId(adminId) && adminId != request.auth.uid;
+    }
+
+    // Admin Invitations collection (created & revoked exclusively by Super Admin)
+    match /adminInvites/{inviteId} {
+      allow get: if isValidId(inviteId) && (
+        isSuperAdmin() ||
+        (isVerifiedUser() && existing().email.lower() == request.auth.token.email.lower())
+      );
+      allow list: if isSuperAdmin() || (
+        isVerifiedUser() && resource.data.email.lower() == request.auth.token.email.lower()
+      );
+
+      allow create: if isSuperAdmin()
+        && isValidId(inviteId)
+        && isValidAdminInvite(incoming(), inviteId)
+        && incoming().status == 'pending'
+        && incoming().acceptedUid == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(inviteId)
+        && isValidAdminInvite(incoming(), inviteId)
+        && incoming().id == existing().id
+        && incoming().email == existing().email
+        && incoming().invitedBy == existing().invitedBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isSuperAdmin() ||
+          (
+            existing().status == 'pending' &&
+            existing().email.lower() == request.auth.token.email.lower() &&
+            incoming().status == 'accepted' &&
+            incoming().acceptedUid == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'acceptedUid', 'updatedAt']) &&
+            existsAfter(/databases/$(database)/documents/admins/$(request.auth.uid))
+          )
+        );
+
+      allow delete: if isSuperAdmin() && isValidId(inviteId);
+    }
+  }
+}

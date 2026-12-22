@@ -1,0 +1,263 @@
+{
+  "entities": {
+    "Thesis": {
+      "title": "Thesis",
+      "description": "Un mémoire ou une thèse académique stocké dans la bibliothèque numérique SavoirCI.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 5, "maxLength": 260 },
+        "type": {
+          "type": "string",
+          "enum": ["Thèse de Doctorat", "Mémoire de Master", "Mémoire de Licence", "Rapport d'Ingénieur"],
+          "maxLength": 60
+        },
+        "authorName": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "authorId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "supervisor": { "type": "string", "maxLength": 140 },
+        "university": { "type": "string", "minLength": 2, "maxLength": 180 },
+        "country": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "discipline": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "theme": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "generation": {
+          "type": "string",
+          "enum": ["1990-1999", "2000-2009", "2010-2019", "2020-2026"],
+          "maxLength": 20
+        },
+        "promotion": { "type": "string", "maxLength": 60 },
+        "defenseYear": { "type": "integer" },
+        "abstract": { "type": "string", "minLength": 20, "maxLength": 5000 },
+        "problemStatement": { "type": "string", "maxLength": 2000 },
+        "methodology": { "type": "string", "maxLength": 2000 },
+        "fullContentPreview": { "type": "string", "maxLength": 15000 },
+        "documentUrl": { "type": "string", "maxLength": 500 },
+        "keywords": { "type": "array", "description": "Jusqu'à 8 mots-clés académiques." },
+        "pagesCount": { "type": "integer" },
+        "language": { "type": "string", "maxLength": 40 },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"], "maxLength": 20 },
+        "requiredPlan": {
+          "type": "string",
+          "enum": ["none", "student_monthly", "researcher_annual", "institution"],
+          "maxLength": 40
+        },
+        "isFeatured": { "type": "boolean" },
+        "viewsCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "title", "type", "authorName", "authorId", "supervisor",
+        "university", "country", "discipline", "theme", "generation",
+        "promotion", "defenseYear", "abstract", "problemStatement",
+        "methodology", "fullContentPreview", "documentUrl", "keywords",
+        "pagesCount", "language", "status", "isFeatured", "viewsCount",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Profil privé du chercheur inscrit sur SavoirCI.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "maxLength": 180 },
+        "displayName": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "country": { "type": "string", "maxLength": 100 },
+        "university": { "type": "string", "maxLength": 180 },
+        "academicLevel": {
+          "type": "string",
+          "enum": ["Licence", "Master", "Doctorat", "Chercheur", "Professionnel"],
+          "maxLength": 40
+        },
+        "discipline": { "type": "string", "maxLength": 120 },
+        "subscriptionStatus": {
+          "type": "string",
+          "enum": ["free", "pending", "active", "expired"],
+          "maxLength": 20
+        },
+        "subscriptionPlan": {
+          "type": "string",
+          "enum": ["none", "student_monthly", "researcher_annual", "institution"],
+          "maxLength": 40
+        },
+        "subscriptionExpiresAt": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid", "email", "displayName", "phone", "country", "university",
+        "academicLevel", "discipline", "subscriptionStatus", "subscriptionPlan",
+        "subscriptionExpiresAt", "createdAt", "updatedAt"
+      ]
+    },
+    "PaymentRecord": {
+      "title": "PaymentRecord",
+      "description": "Transaction de paiement par Mobile Money, Wave ou Banque.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userEmail": { "type": "string", "maxLength": 180 },
+        "userName": { "type": "string", "maxLength": 140 },
+        "planId": {
+          "type": "string",
+          "enum": ["student_monthly", "researcher_annual", "institution"],
+          "maxLength": 40
+        },
+        "planLabel": { "type": "string", "maxLength": 120 },
+        "amountXof": { "type": "number" },
+        "currency": { "type": "string", "enum": ["XOF", "XAF", "EUR", "USD"], "maxLength": 10 },
+        "method": {
+          "type": "string",
+          "enum": ["orange_money", "mtn_momo", "moov_money", "wave", "bank_transfer", "bank_card"],
+          "maxLength": 30
+        },
+        "phoneOrAccount": { "type": "string", "minLength": 4, "maxLength": 120 },
+        "referenceCode": { "type": "string", "minLength": 4, "maxLength": 100 },
+        "country": { "type": "string", "maxLength": 100 },
+        "status": { "type": "string", "enum": ["pending", "verified", "rejected"], "maxLength": 20 },
+        "adminNote": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "userId", "userEmail", "userName", "planId", "planLabel",
+        "amountXof", "currency", "method", "phoneOrAccount", "referenceCode",
+        "country", "status", "adminNote", "createdAt", "updatedAt"
+      ]
+    },
+    "PlatformSettings": {
+      "title": "PlatformSettings",
+      "description": "Configuration globale, thèmes de couleurs, tarifs et passerelles de paiement gérés par l'administration.",
+      "type": "object",
+      "properties": {
+        "siteName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "tagline": { "type": "string", "maxLength": 220 },
+        "contactEmail": { "type": "string", "maxLength": 180 },
+        "defaultCountry": { "type": "string", "maxLength": 100 },
+        "defaultCurrency": { "type": "string", "enum": ["XOF", "EUR", "USD"], "maxLength": 10 },
+        "activeThemeId": { "type": "string", "maxLength": 40 },
+        "customPrimaryHex": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$", "maxLength": 10 },
+        "customAccentHex": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$", "maxLength": 10 },
+        "radiusMode": { "type": "string", "enum": ["sharp", "editorial", "soft"], "maxLength": 20 },
+        "densityMode": { "type": "string", "enum": ["airy", "balanced", "compact"], "maxLength": 20 },
+        "requirePaymentForFullText": { "type": "boolean" },
+        "autoApproveDeposits": { "type": "boolean" },
+        "maintenanceMode": { "type": "boolean" },
+        "studentMonthlyPriceXof": { "type": "number" },
+        "researcherAnnualPriceXof": { "type": "number" },
+        "institutionAnnualPriceXof": { "type": "number" },
+        "enableOrangeMoney": { "type": "boolean" },
+        "enableMtnMomo": { "type": "boolean" },
+        "enableMoovMoney": { "type": "boolean" },
+        "enableWave": { "type": "boolean" },
+        "enableBankTransfer": { "type": "boolean" },
+        "enableBankCard": { "type": "boolean" },
+        "orangeMerchantNumber": { "type": "string", "maxLength": 60 },
+        "mtnMerchantNumber": { "type": "string", "maxLength": 60 },
+        "moovMerchantNumber": { "type": "string", "maxLength": 60 },
+        "waveMerchantNumber": { "type": "string", "maxLength": 60 },
+        "bankName": { "type": "string", "maxLength": 120 },
+        "bankIban": { "type": "string", "maxLength": 100 },
+        "announcementBanner": { "type": "string", "maxLength": 240 },
+        "categories": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 2, "maxLength": 80 },
+          "minItems": 1,
+          "maxItems": 30
+        },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "maxLength": 180 }
+      },
+      "required": [
+        "siteName", "tagline", "contactEmail", "defaultCountry", "defaultCurrency",
+        "activeThemeId", "customPrimaryHex", "customAccentHex", "radiusMode",
+        "densityMode", "requirePaymentForFullText", "autoApproveDeposits",
+        "maintenanceMode", "studentMonthlyPriceXof", "researcherAnnualPriceXof",
+        "institutionAnnualPriceXof", "enableOrangeMoney", "enableMtnMomo",
+        "enableMoovMoney", "enableWave", "enableBankTransfer", "enableBankCard",
+        "orangeMerchantNumber", "mtnMerchantNumber", "moovMerchantNumber",
+        "waveMerchantNumber", "bankName", "bankIban", "announcementBanner",
+        "categories", "updatedAt", "updatedBy"
+      ]
+    },
+    "Bookmark": {
+      "title": "Bookmark",
+      "description": "Favoris académiques enregistrés par un utilisateur.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 260, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "thesisId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "thesisTitle": { "type": "string", "maxLength": 260 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "thesisId", "thesisTitle", "createdAt"]
+    },
+    "AdminRole": {
+      "title": "AdminRole",
+      "description": "Rôles administrateurs vérifiés (gérés exclusivement par le Super Admin).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "maxLength": 180 },
+        "roleLabel": { "type": "string", "enum": ["Administrateur", "Modérateur"], "maxLength": 40 },
+        "inviteId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "addedBy": { "type": "string", "maxLength": 180 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "roleLabel", "inviteId", "addedBy", "createdAt"]
+    },
+    "AdminInvite": {
+      "title": "AdminInvite",
+      "description": "Invitations envoyées par le Super Admin pour rejoindre l'administration via email Google.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "maxLength": 180 },
+        "invitedName": { "type": "string", "maxLength": 140 },
+        "roleLabel": { "type": "string", "enum": ["Administrateur", "Modérateur"], "maxLength": 40 },
+        "status": { "type": "string", "enum": ["pending", "accepted", "revoked"], "maxLength": 20 },
+        "invitedBy": { "type": "string", "maxLength": 180 },
+        "acceptedUid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "email", "invitedName", "roleLabel", "status",
+        "invitedBy", "acceptedUid", "createdAt", "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/theses/{thesisId}": {
+      "schema": { "$ref": "#/entities/Thesis" },
+      "description": "Catalogue des mémoires et thèses académiques."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Profils chercheurs privés avec statut d'abonnement."
+    },
+    "/payments/{paymentId}": {
+      "schema": { "$ref": "#/entities/PaymentRecord" },
+      "description": "Transactions Mobile Money, Wave et Banque."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/PlatformSettings" },
+      "description": "Paramètres globaux de la plateforme (document 'platform')."
+    },
+    "/bookmarks/{bookmarkId}": {
+      "schema": { "$ref": "#/entities/Bookmark" },
+      "description": "Mémoires enregistrés par chaque chercheur."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminRole" },
+      "description": "Rôles administrateurs vérifiés."
+    },
+    "/adminInvites/{inviteId}": {
+      "schema": { "$ref": "#/entities/AdminInvite" },
+      "description": "Invitations administrateurs émises par le Super Admin."
+    }
+  }
+}

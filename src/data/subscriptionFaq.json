@@ -1,0 +1,32 @@
+[
+  {
+    "id": "faq-connexion-vs-acces",
+    "question": "Que puis-je consulter sans abonnement payant ?",
+    "answer": "Tout visiteur ou compte Google connecté peut rechercher dans l'ensemble du catalogue, lire les notices bibliographiques, problématiques, méthodologies et résumés analytiques, et ouvrir les fichiers classés en Accès Libre."
+  },
+  {
+    "id": "faq-formules-fichiers",
+    "question": "Quelles formules débloquent les fichiers intégraux ?",
+    "answer": "Le Pass Étudiant (mensuel) ouvre les mémoires de Licence, Master et Rapports d'Ingénieur. Le Pass Chercheur (annuel) ajoute les Thèses de Doctorat. Le Pass Institution & Laboratoire donne un accès intégral à tous les corpus réservés de l'UP Archéologie (UFHB)."
+  },
+  {
+    "id": "faq-paiements-acceptes",
+    "question": "Quels moyens de paiement sont acceptés ?",
+    "answer": "Vous pouvez régler par Orange Money CI, MTN MoMo, Moov Money, Wave Mobile, virement bancaire (IBAN) ou carte Visa / Mastercard depuis l'onglet Inscription & Paiement."
+  },
+  {
+    "id": "faq-delai-activation",
+    "question": "Sous combien de temps mon accès est-il activé ?",
+    "answer": "Après soumission de votre référence de transaction, l'administration vérifie le règlement et active votre Pass. Une fois validé, votre statut et vos fichiers débloqués s'actualisent automatiquement dans « Mon Profil »."
+  },
+  {
+    "id": "faq-expiration",
+    "question": "Que se passe-t-il à l'expiration de mon abonnement ?",
+    "answer": "Vos favoris, vos dépôts et votre profil chercheur restent conservés. Seul le téléchargement des documents réservés repasse en Accès Libre jusqu'au renouvellement de votre formule."
+  },
+  {
+    "id": "faq-auteur-acces",
+    "question": "Un auteur a-t-il accès à ses propres mémoires déposés ?",
+    "answer": "Oui. Chaque chercheur connecté conserve un accès permanent aux fichiers intégraux des mémoires et thèses qu'il a déposés avec son compte, quel que soit son niveau d'abonnement."
+  }
+]

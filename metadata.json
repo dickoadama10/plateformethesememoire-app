@@ -1,0 +1,6 @@
+{
+  "name": "SavoirCI — Bibliothèque des Mémoires & Thèses",
+  "description": "Bibliothèque numérique de l'UP Archéologie du Département d'Anthropologie à l'Université Félix Houphouët-Boigny (UFHB). Accès aux fichiers selon abonnements et souscriptions.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
